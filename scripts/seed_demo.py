@@ -12,6 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sdk" / "python"))
 from cultureblocs_capture import CaptureQueue
+from string_auth import default_token  # noqa: E402
 
 DAY = "2026-07-04"
 
@@ -37,7 +38,7 @@ def bead(kind, t, place=None, note=None, geo=None, mutual=False):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--spine", default="http://localhost:8100")
-    p.add_argument("--token")
+    p.add_argument("--token", default=default_token())
     args = p.parse_args()
 
     q = CaptureQueue("/tmp/cultureblocs-seed-queue.jsonl", app="seed")

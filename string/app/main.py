@@ -16,8 +16,13 @@ Interfaces:
   POST  /import/pds       bring born-public beads home from an identity's repo
   GET   /health
 
-Auth: if SPINE_TOKEN is set, all endpoints require
-      Authorization: Bearer <token>. Unset = open (home lab mode).
+Auth: every endpoint but /health and GET /media/{name} requires
+      Authorization: Bearer <token>. The token is STRING_TOKEN if set,
+      otherwise one generated on first start and kept, mode 0600, in
+      `string.token` next to the database (see guard.py). There is no open
+      mode: the String holds private records and app passwords.
+      Browsers are answered only from STRING_ALLOWED_ORIGINS, and only
+      requests addressed to localhost or STRING_ALLOWED_HOSTS are served.
 
 Every write records who made it: an optional X-Device-Id header names the
 device, and the actor is derived from how the request authenticated. Neither
@@ -37,19 +42,23 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from . import pds_import, publisher, refs, syndicate
+from . import guard, pds_import, publisher, refs, syndicate
 from .db import STATES, Store
 from .lexicon import LexiconRegistry
 
 DB_PATH = os.environ.get("STRING_DB") or os.environ.get("SPINE_DB", "/data/string.db")
 LEXICON_DIR = Path(os.environ.get("STRING_LEXICONS") or os.environ.get("SPINE_LEXICONS", "/lexicons"))
-TOKEN = os.environ.get("STRING_TOKEN") or os.environ.get("SPINE_TOKEN")
+TOKEN = guard.resolve_token(DB_PATH)
 
 app = FastAPI(title="cultureblocs string", version="0.2.0")
 app.add_middleware(
-    CORSMiddleware, allow_origins=["*"], allow_methods=["*"],
-    allow_headers=["*"],
+    CORSMiddleware, allow_origins=guard.allowed_origins(),
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+    allow_headers=["Authorization", "Content-Type", "If-Match", "X-Device-Id"],
 )
+# Added last, so it runs first: a request for a foreign Host is refused
+# before anything else looks at it (DNS rebinding).
+app.add_middleware(guard.HostGuard, allowed=guard.allowed_hosts())
 
 store = Store(DB_PATH)   # node id for HLC stamps comes from STRING_DEVICE_ID
 registry = LexiconRegistry()
@@ -57,10 +66,7 @@ registry.load_dir(LEXICON_DIR)
 
 
 def auth(request: Request) -> None:
-    if TOKEN is None:
-        return
-    header = request.headers.get("authorization", "")
-    if header != f"Bearer {TOKEN}":
+    if not guard.token_ok(request.headers.get("authorization"), TOKEN):
         raise HTTPException(status_code=401, detail="invalid or missing token")
 
 
@@ -72,7 +78,7 @@ class Origin(BaseModel):
 
 def origin(request: Request) -> Origin:
     device = (request.headers.get("x-device-id") or "").strip()[:64] or None
-    return Origin(device=device, actor="token" if TOKEN else "local")
+    return Origin(device=device, actor="token")
 
 
 class RecordIn(BaseModel):
@@ -340,9 +346,12 @@ def delete(rid: str, request: Request, org: Origin = Depends(origin)):
     """Delete a record. Send `If-Match: <hlc>` — the hlc of the version you
     decided to delete — and it is refused with 412 if the record has moved on
     since, exactly as PATCH. Without the header it deletes unconditionally,
-    as it always has."""
+    as it always has. The change feed keeps only that the record was deleted
+    (key, type, a hash of what it held), not its content, and the record's
+    media files go too unless another record still uses them."""
     expect = (request.headers.get("if-match") or "").strip('"') or None
-    result = store.delete(rid, expect_hlc=expect, device=org.device, actor=org.actor)
+    result = store.delete(rid, expect_hlc=expect, device=org.device, actor=org.actor,
+                          media_dir=MEDIA_DIR)
     if result is store.STALE:
         raise HTTPException(status_code=412, detail={
             "error": "record has changed since you loaded it",
@@ -379,6 +388,8 @@ async def upload_media(request: Request):
 
 @app.get("/media/{name}")
 def get_media(name: str):
+    """No token: <img> tags cannot send one. The name is the SHA-256 of the
+    file, so it cannot be guessed, only learned from a record."""
     if not MEDIA_NAME.match(name):
         raise HTTPException(status_code=400, detail="bad media name")
     path = MEDIA_DIR / name

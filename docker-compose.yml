@@ -1,7 +1,11 @@
 services:
   string:
     build: ./string
-    ports: ["8100:8100"]
+    # Published on this machine only. To reach it from other devices (the
+    # brick on a tailnet, a phone at a fair) set STRING_BIND in .env, e.g.
+    # STRING_BIND=0.0.0.0 or the tailnet address — and add the names they
+    # use to STRING_ALLOWED_HOSTS / STRING_ALLOWED_ORIGINS. See README.
+    ports: ["${STRING_BIND:-127.0.0.1}:8100:8100"]
     volumes:
       - ./data:/data
       - ./lexicons:/lexicons:ro
@@ -10,7 +14,14 @@ services:
       STRING_LEXICONS: /lexicons
       STRING_MEDIA: /data/media
       STRING_DEVICE_ID: culturebrick
-      # STRING_TOKEN: change-me        # uncomment to require auth
+      # A token is always required. Unset, the String generates one on first
+      # start into data/string.token (mode 0600) and logs where it is.
+      STRING_TOKEN: ${STRING_TOKEN:-}
+      # Comma-separated. Empty = the local apps on localhost/127.0.0.1
+      # (:8101 timeline, :8103 pocket, :8105 easel, :8107 rounds, :8108 Loom).
+      STRING_ALLOWED_ORIGINS: ${STRING_ALLOWED_ORIGINS:-}
+      # Comma-separated host names served besides localhost/127.0.0.1/::1.
+      STRING_ALLOWED_HOSTS: ${STRING_ALLOWED_HOSTS:-}
     restart: unless-stopped
 
   appview:

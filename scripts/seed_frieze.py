@@ -103,6 +103,10 @@ import sys
 import urllib.error
 import urllib.request
 import uuid
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sdk" / "python"))
+from string_auth import default_token  # noqa: E402
 
 PG_CONTAINER = "artworld-postgres-1"
 PG_USER = "artworld"
@@ -263,7 +267,7 @@ def main() -> None:
     p.add_argument("--end", required=True, help="last day, YYYY-MM-DD")
     p.add_argument("--string", default=os.environ.get("STRING_URL",
                                                       "http://localhost:8100"))
-    p.add_argument("--token", default=os.environ.get("STRING_TOKEN"))
+    p.add_argument("--token", default=default_token())
     p.add_argument("--dry-run", action="store_true")
     args = p.parse_args()
 

@@ -7,8 +7,10 @@ description: Work with a CultureBlocs String — a personal cultural-memory reco
 
 The String is a local record store (default http://localhost:8100) holding
 lexicon-validated cultural memory records (com.cultureblocs.*). All commands
-run from the cultureblocs-string repo root. If STRING_TOKEN is set, pass
---token or set the env var.
+run from the cultureblocs-string repo root. Every API call needs the token:
+scripts read data/string.token (or STRING_TOKEN) themselves; for curl,
+first run `T=$(cat data/string.token)` and add `-H "Authorization: Bearer $T"`.
+Never print the token.
 
 ## Mint a bead (record a moment)
     python scripts/mint.py --note "TEXT" [--kind bloc|visit|dwell|encounter|read|listen|watch|screening|performance|note] [--tags a,b] [--place "NAME"] [--link URL --link-title "LABEL"] [--time ISO8601]
@@ -16,12 +18,12 @@ Kind guidance: read/listen/watch for at-home culture; visit for being out;
 bloc when unsure. Never invent a --time; omit it for "now".
 
 ## Inspect
-    curl -s "http://localhost:8100/records?day=YYYY-MM-DD" | jq
-    curl -s "http://localhost:8100/days" | jq
+    curl -s -H "Authorization: Bearer $T" "http://localhost:8100/records?day=YYYY-MM-DD" | jq
+    curl -s -H "Authorization: Bearer $T" "http://localhost:8100/days" | jq
 Strands: GET /records?type=com.cultureblocs.strand
 
 ## Edit a bead
-    curl -s -X PATCH http://localhost:8100/records/{id} -H 'content-type: application/json' -d '{"fields":{"note":"...","tags":["..."]}}'
+    curl -s -H "Authorization: Bearer $T" -X PATCH http://localhost:8100/records/{id} -H 'content-type: application/json' -d '{"fields":{"note":"...","tags":["..."]}}'
 Fields shallow-merge and re-validate. Never edit mint facts (createdAt,
 provenance) — only the envelope (note, tags, subject, links, kind, media).
 
@@ -32,7 +34,7 @@ usual way; only script it when asked.
 
 ## Publish / unpublish to the Atmosphere (ATProto)
 List held identities first:
-    curl -s http://localhost:8100/identities | jq
+    curl -s -H "Authorization: Bearer $T" http://localhost:8100/identities | jq
 Then:
     python scripts/promote.py list
     python scripts/promote.py publish <strand-id> --identity <name>

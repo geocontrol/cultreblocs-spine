@@ -108,7 +108,7 @@ def test_the_change_feed_names_the_device_that_wrote_each_row(client):
     ingest(client, "k1", headers={"X-Device-Id": "phone"})
     changes = client.get("/changes").json()["changes"]
     assert changes[0]["deviceId"] == "phone"
-    assert changes[0]["actor"] == "local"      # no token set in this fixture
+    assert changes[0]["actor"] == "token"      # every write is authenticated now
     assert changes[0]["hlc"]
 
 

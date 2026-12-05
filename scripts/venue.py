@@ -43,6 +43,9 @@ import sys
 import urllib.request
 import uuid
 from datetime import datetime, timezone
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sdk" / "python"))
+from string_auth import default_token  # noqa: E402
 
 
 def now() -> str:
@@ -212,8 +215,7 @@ def main() -> None:
     p.add_argument("--string", "--spine",
                    default=os.environ.get("STRING_URL") or
                    os.environ.get("SPINE_URL", "http://localhost:8100"))
-    p.add_argument("--token", default=os.environ.get("STRING_TOKEN") or
-                   os.environ.get("SPINE_TOKEN"))
+    p.add_argument("--token", default=default_token())
     args = p.parse_args()
     t = now()
 

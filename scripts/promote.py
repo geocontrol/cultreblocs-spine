@@ -41,6 +41,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "string"))
 from app.strip import (content_hash, drift_hash,  # noqa: E402  (the one canonical strip)
                        strip_bead, strip_strand)
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sdk" / "python"))
+from string_auth import default_token  # noqa: E402
 
 STRAND = "com.cultureblocs.strand"
 BEAD_TYPES = ("com.cultureblocs.bead", "com.cultureblocs.annotation")
@@ -194,7 +196,7 @@ def main() -> None:
     p.add_argument("ids", nargs="*")
     p.add_argument("--pds", default=os.environ.get("PDS_URL", "https://bsky.social"))
     p.add_argument("--string", "--spine", dest="spine", default=os.environ.get("STRING_URL") or os.environ.get("SPINE_URL", "http://localhost:8100"))
-    p.add_argument("--token", default=os.environ.get("STRING_TOKEN") or os.environ.get("SPINE_TOKEN"))
+    p.add_argument("--token", default=default_token())
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--identity",
                    help="use an identity held by the String (server-side "

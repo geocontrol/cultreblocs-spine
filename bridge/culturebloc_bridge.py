@@ -30,6 +30,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sdk" / "python"))
 from cultureblocs_capture import CaptureQueue  # noqa: E402
+from string_auth import default_token  # noqa: E402
 
 KIND_MAP = {"solo": "visit", "mutual": "encounter", "dwell": "dwell"}
 
@@ -87,7 +88,7 @@ def main() -> None:
                    help="milliseconds per device tick")
     p.add_argument("--device", required=True)
     p.add_argument("--spine", default="http://localhost:8100")
-    p.add_argument("--token")
+    p.add_argument("--token", default=default_token())
     p.add_argument("--place")
     p.add_argument("--lat", type=float)
     p.add_argument("--lng", type=float)

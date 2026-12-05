@@ -36,6 +36,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "string"))
 from app.strip import strip_bead, strip_strand  # noqa: E402  (the one canonical strip)
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sdk" / "python"))
+from string_auth import default_token  # noqa: E402
 
 STRAND = "com.cultureblocs.strand"
 
@@ -63,7 +65,7 @@ def main() -> None:
     p.add_argument("cmd", choices=["list", "export"])
     p.add_argument("strands", nargs="*", help="strand record ids to export")
     p.add_argument("--string", "--spine", dest="spine", default="http://localhost:8100")
-    p.add_argument("--token")
+    p.add_argument("--token", default=default_token())
     p.add_argument("--out", default="./public-export")
     p.add_argument("--media-src", default="./data/media",
                    help="Spine's media directory (for copying files)")

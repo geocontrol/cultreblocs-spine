@@ -26,7 +26,9 @@ Two columns carry most of the new meaning:
 """
 from __future__ import annotations
 
+import hashlib
 import json
+import re
 import sqlite3
 import threading
 import uuid
@@ -118,6 +120,27 @@ CREATE INDEX IF NOT EXISTS idx_records_published ON records(published_uri);
 """
 
 
+# A media file is named by its content: /media/<sha256 hex>.<ext> (main.py).
+MEDIA_REF = re.compile(r"/media/([0-9a-f]{64}\.[a-z0-9]{2,5})\b")
+
+
+def media_names(payload: str) -> set[str]:
+    """The media files a stored body refers to, wherever in it they appear."""
+    return set(MEDIA_REF.findall(payload))
+
+
+def body_hash(payload: str) -> str:
+    return "sha256:" + hashlib.sha256(payload.encode()).hexdigest()
+
+
+def tombstone(dedupe_key: str, rtype: str, payload: str) -> str:
+    """What the change feed keeps of a deleted record: which record it was
+    and a hash of what it held — enough to sync and to prove a version,
+    never the content itself. The row's `at` column carries the time."""
+    return json.dumps({"deleted": True, "dedupeKey": dedupe_key, "type": rtype,
+                       "bodyHash": body_hash(payload)}, separators=(",", ":"))
+
+
 def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
@@ -142,6 +165,9 @@ class Store:
             self.conn = sqlite3.connect(path, check_same_thread=False)
             self.conn.execute("PRAGMA journal_mode=WAL")
             self.conn.execute("PRAGMA foreign_keys=ON")
+            # A deleted row is overwritten with zeros, not left readable in
+            # a free page of the file.
+            self.conn.execute("PRAGMA secure_delete=ON")
             self.conn.executescript(SCHEMA)
             self.conn.row_factory = sqlite3.Row
             self.hlc = HLC(node_id)
@@ -358,12 +384,21 @@ class Store:
             return self.get(rid)
 
     def delete(self, rid: str, *, expect_hlc: str | None = None,
-               device: str | None = None, actor: str | None = None):
+               device: str | None = None, actor: str | None = None,
+               media_dir: str | Path | None = None):
         """Delete a record: True, False if there is none, or STALE when
         `expect_hlc` no longer matches (enforced by the DELETE itself, as in
-        `patch`). A refused delete writes nothing to the change feed."""
+        `patch`). A refused delete writes nothing to the change feed.
+
+        Deleting means the content goes. The change row is a tombstone (see
+        `tombstone`), not the body, and with `media_dir` given every media
+        file the record referred to is removed unless another record still
+        refers to it. Earlier create/update rows for the record still carry
+        its body; scripts/erase_deleted.py can blank those on request.
+        """
         with self._lock:
-            cur = self.conn.execute("SELECT body FROM records WHERE id=?", (rid,))
+            cur = self.conn.execute(
+                "SELECT dedupe_key, type, body FROM records WHERE id=?", (rid,))
             row = cur.fetchone()
             if row is None:
                 return False
@@ -374,8 +409,35 @@ class Store:
             with self.conn:
                 if self.conn.execute(sql, args).rowcount == 0:
                     return self.STALE
-                self._log(rid, "delete", row["body"], self.hlc.now(), device, actor)
+                self._log(rid, "delete",
+                          tombstone(row["dedupe_key"], row["type"], row["body"]),
+                          self.hlc.now(), device, actor)
+            if media_dir is not None:
+                self.remove_unreferenced_media(media_names(row["body"]), media_dir)
             return True
+
+    def media_referenced(self, name: str) -> bool:
+        """Does any record still refer to media file `name`?"""
+        with self._lock:
+            return self.conn.execute(
+                "SELECT 1 FROM records WHERE instr(body, ?) > 0 LIMIT 1",
+                (f"/media/{name}",)).fetchone() is not None
+
+    def remove_unreferenced_media(self, names, media_dir: str | Path) -> list[str]:
+        """Remove each of `names` from `media_dir` that no record refers to.
+        Returns the names removed."""
+        removed = []
+        with self._lock:
+            for name in sorted(names):
+                if self.media_referenced(name):
+                    continue
+                path = Path(media_dir) / name
+                try:
+                    path.unlink()
+                    removed.append(name)
+                except FileNotFoundError:
+                    pass
+        return removed
 
     def set_published(self, rid: str, uri: str | None, phash: str | None, *,
                       device: str | None = None, actor: str | None = None) -> bool:

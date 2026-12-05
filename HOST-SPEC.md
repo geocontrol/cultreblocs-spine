@@ -41,10 +41,13 @@ gives you a stable name (e.g. `http://brick:8100`).
     #   scp -r mac:.../cultureblocs-string/data ./data
     docker compose up -d --build
 
-**Set STRING_TOKEN** in docker-compose.yml before first start: the
-moment the String is reachable beyond localhost, auth stops being
-optional — it now holds identity app passwords. Give the token to the
-timeline (settings), the pocket totem (settings), and workers (env).
+A token is always required: the String generates one into
+`data/string.token` on first start (or set `STRING_TOKEN` in `.env`).
+Compose binds to 127.0.0.1 by default; for the tailnet put
+`STRING_BIND=0.0.0.0`, `STRING_ALLOWED_HOSTS=brick` and the apps' origins
+in `STRING_ALLOWED_ORIGINS` in `.env` (see README, "Access"). Give the
+token to the timeline, Rounds, Loom and the pocket totem (settings);
+workers run from the repo read `data/string.token` themselves.
 
 ## Workers (systemd, not cron — logs and restarts for free)
 
@@ -55,7 +58,7 @@ timeline (settings), the pocket totem (settings), and workers (env).
     [Service]
     Type=oneshot
     WorkingDirectory=/home/pi/cultureblocs-string
-    Environment=LASTFM_USER=you LASTFM_API_KEY=xxx STRING_TOKEN=xxx
+    Environment=LASTFM_USER=you LASTFM_API_KEY=xxx   # token: data/string.token
     ExecStart=/usr/bin/python3 workers/scrobbler.py
 
 `/etc/systemd/system/cultureblocs-scrobbler.timer`:

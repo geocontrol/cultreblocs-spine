@@ -29,22 +29,42 @@ def publisher_network_restored():
         setattr(publisher, name, fn)
 
 
-@pytest.fixture
-def client(tmp_path, monkeypatch):
-    """The String API on a fresh database, with the repo's lexicons and no token.
+TEST_TOKEN = "test-token"
 
-    string/app/main.py builds its Store at import time from the environment,
-    so app.* is re-imported per test to pick up the temporary paths.
+
+def fresh_main(tmp_path, monkeypatch, token: str | None = TEST_TOKEN, **env: str):
+    """Import string/app/main.py afresh against a temporary data directory.
+
+    main.py builds its Store, token and guards at import time from the
+    environment, so app.* is re-imported per test. `token=None` leaves
+    STRING_TOKEN unset, so the String generates its own token file; `env`
+    sets any other variable.
     """
     monkeypatch.setenv("STRING_DB", str(tmp_path / "string.db"))
     monkeypatch.setenv("STRING_LEXICONS", str(ROOT / "lexicons"))
-    monkeypatch.delenv("STRING_TOKEN", raising=False)
-    monkeypatch.delenv("SPINE_TOKEN", raising=False)
+    monkeypatch.setenv("STRING_MEDIA", str(tmp_path / "media"))
+    # TestClient addresses its requests to http://testserver.
+    monkeypatch.setenv("STRING_ALLOWED_HOSTS", "testserver")
+    for name in ("STRING_TOKEN", "SPINE_TOKEN", "STRING_TOKEN_FILE",
+                 "STRING_ALLOWED_ORIGINS"):
+        monkeypatch.delenv(name, raising=False)
+    if token is not None:
+        monkeypatch.setenv("STRING_TOKEN", token)
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
     # The parent package goes too: leaving it means its stale `publisher`,
     # `syndicate` and `refs` attributes survive, and a re-import rebinds
     # them one by one rather than starting clean.
     for mod in [m for m in sys.modules if m == "app" or m.startswith("app.")]:
         del sys.modules[mod]
-    from fastapi.testclient import TestClient
     import app.main as main
-    return TestClient(main.app)
+    return main
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    """The String API on a fresh database, with the repo's lexicons, sending
+    the test token on every request."""
+    from fastapi.testclient import TestClient
+    main = fresh_main(tmp_path, monkeypatch)
+    return TestClient(main.app, headers={"Authorization": f"Bearer {TEST_TOKEN}"})

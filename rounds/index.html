@@ -19,7 +19,7 @@
   nav button[aria-current="true"]{color:var(--ink);border-bottom-color:var(--accent)}
   main{padding:.9rem}
   .hidden{display:none}
-  input[type=search],select,textarea{width:100%;font:inherit;padding:.55rem;
+  input[type=search],input[type=url],input[type=password],select,textarea{width:100%;font:inherit;padding:.55rem;
     border:1px solid var(--line);border-radius:8px}
   .section-title{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;
     color:var(--dim);margin:1.2rem 0 .4rem}
@@ -68,6 +68,13 @@
       <select id="going-day" aria-label="day you are going"></select>
       <button id="going-save" class="mark" style="margin-top:.6rem">I'm going</button>
       <p id="going-status" class="status"></p>
+      <p class="section-title">Your String</p>
+      <label class="status" for="string-url">Address</label>
+      <input type="url" id="string-url" placeholder="http://localhost:8100" autocomplete="off">
+      <label class="status" for="string-token">Token (in data/string.token on the String's host)</label>
+      <input type="password" id="string-token" autocomplete="off">
+      <button id="string-save" class="mark" style="margin-top:.6rem">Save</button>
+      <p id="string-status" class="status"></p>
     </section>
   </main>
 

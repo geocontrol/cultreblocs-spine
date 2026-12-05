@@ -127,6 +127,7 @@ You host the String; the venue owns its identity and its records.
    String:
 
        curl -X PUT http://localhost:8100/identities/ivyhouse \
+         -H "Authorization: Bearer $(cat data/string.token)" \
          -H 'content-type: application/json' \
          -d '{"handle":"ivyhouse.example","appPassword":"xxxx-xxxx-xxxx-xxxx"}'
 

@@ -31,6 +31,8 @@ from typing import Callable
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "string"))
 from app.strip import drift_hash, strip_bead  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sdk" / "python"))
+from string_auth import default_token  # noqa: E402
 
 BEAD_TYPES = ("com.cultureblocs.bead", "com.cultureblocs.annotation")
 
@@ -105,7 +107,7 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--apply", action="store_true", help="write the new hashes")
     p.add_argument("--string", default=os.environ.get("STRING_URL", "http://localhost:8100"))
-    p.add_argument("--token", default=os.environ.get("STRING_TOKEN") or os.environ.get("SPINE_TOKEN"))
+    p.add_argument("--token", default=default_token())
     args = p.parse_args()
     base = args.string.rstrip("/")
 
