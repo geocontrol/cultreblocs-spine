@@ -1,0 +1,29 @@
+{
+  "name": "com.cultureblocs lexicons",
+  "version": "1.0.0",
+  "source": "geocontrol/cultureblocs-string",
+  "hashAlgorithm": "sha256",
+  "files": {
+    "com/atproto/repo/strongRef.json": "2d27ecc2a09a86b5065c36e36b987ef726a814023c5e198a1eda8e4c283714e0",
+    "com/cultureblocs/annotation.json": "288f1d91edd8223ef721fea521c39d45a4efda1cbe855e1bc07180086a386cb9",
+    "com/cultureblocs/bead.json": "fa85544701469398250f401c394710aea6d432ef06c3868fa5dc7aff2402c2ec",
+    "com/cultureblocs/creative/connection.json": "a1790162376420e10ee1ba83787d42afc2a51384f10ebddd4cfb13a8764c34fb",
+    "com/cultureblocs/creative/profile.json": "9232427c745a8ad4a8dbe955d87701e3005a84ccbef988f1466ab4dcadd1e03e",
+    "com/cultureblocs/creative/work.json": "5faee84360033d160c9996861f9b7997403fef8b2fb641c58233a01d491fc879",
+    "com/cultureblocs/defs.json": "05dfbdb54bba5971326fcf67362e9375d4f263f8fdee9297906c278d19e5db32",
+    "com/cultureblocs/offer.json": "04ed7b35cb396c32bf0dec6c3eb490b57edd46dc364ee191dfdc8600d8a5771d",
+    "com/cultureblocs/place/lineup.json": "45404528d32a7b0494439dfdb54c0e4e8c7f0d13a914716f88bcd73cf08293d3",
+    "com/cultureblocs/place/profile.json": "2688488e0ffcd7936d9a46e288a47a28b5ae0c68c78c60288abbed797ab22968",
+    "com/cultureblocs/strand.json": "7e228a138250d411233fe04d8a8e1599028b82736cf46a21e3ec68b1884ab0f2",
+    "com/cultureblocs/venue/lineup.json": "c68370c3153881caa85d26c2def867eb90bd87faf4614255f328728d4d6527f4",
+    "com/cultureblocs/venue/listing.json": "f60cd46dbb7153ea74171d874fbedcbd1da20624a153df3fc32e1bf738dbde8a",
+    "com/cultureblocs/venue/profile.json": "6a100aacbb936c791e4b067d9ffb284df18c746d296484e2a58f852ce6c925d1",
+    "community/README.md": "224e800606d54c36fab38d51f937e6ae0e378dc6906a5386cdccaaa5c26f8606",
+    "community/lexicon/calendar/event.json": "b5572378d14b534993dbd1f50f89536a91100b40640f584253cfc74bc049bf4d",
+    "community/lexicon/calendar/rsvp.json": "05435512cd91722b1b302796e1ed5f0fe319f1ec357ec3bd614a05f51a213ab7",
+    "community/lexicon/location/address.json": "2d5d0624bf8efef157ce6f5f2d58959a50986b90900d13b8679cfb2043749dae",
+    "community/lexicon/location/fsq.json": "b7fe76c5d44818c82eb2c5676e0dc2432828a450e94285b37f6c2de71d39b351",
+    "community/lexicon/location/geo.json": "8d36b3326ab0f5baa65c14d6cf376f9e391b7570ff0502d877c39c647b80ef4c",
+    "community/lexicon/location/hthree.json": "b7db578820f90f6411138162cb2bb5c5e17811dd10041a648437f0f2c9a35d6a"
+  }
+}
