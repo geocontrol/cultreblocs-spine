@@ -301,6 +301,17 @@ function render() {
   }
 }
 
+/* The String requires a token on every call. Saved on this device with
+ * the rest of the settings; a save retries the held notes straight away. */
+async function saveString() {
+  settings.stringUrl = $('string-url').value.trim() || 'http://localhost:8100';
+  settings.token = $('string-token').value.trim();
+  await store.saveSettings(db, settings);
+  $('string-status').textContent = 'Saved.';
+  refresh();
+  flushQueue();
+}
+
 function wire() {
   $('tab-stands').onclick = () => { screen = 'stands'; render(); };
   $('tab-plan').onclick   = () => { screen = 'plan'; render(); };
@@ -310,6 +321,9 @@ function wire() {
   $('capture-cancel').onclick = () => { $('capture').classList.add('hidden'); capturingFor = null; };
   $('capture-save').onclick = saveCapture;
   $('going-save').onclick = saveGoing;
+  $('string-url').value = settings.stringUrl;
+  $('string-token').value = settings.token || '';
+  $('string-save').onclick = saveString;
   window.addEventListener('online', flushQueue);
 
   document.addEventListener('click', async e => {

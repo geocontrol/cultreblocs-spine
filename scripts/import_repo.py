@@ -32,6 +32,9 @@ import os
 import sys
 import urllib.parse
 import urllib.request
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sdk" / "python"))
+from string_auth import default_token  # noqa: E402
 
 COLLECTIONS = ["com.cultureblocs.bead", "com.cultureblocs.annotation",
                "com.cultureblocs.strand", "com.cultureblocs.creative.profile",
@@ -104,8 +107,7 @@ def main() -> None:
     p.add_argument("--string", "--spine",
                    default=os.environ.get("STRING_URL")
                    or os.environ.get("SPINE_URL", "http://localhost:8100"))
-    p.add_argument("--token", default=os.environ.get("STRING_TOKEN")
-                   or os.environ.get("SPINE_TOKEN"))
+    p.add_argument("--token", default=default_token())
     args = p.parse_args()
     if args.identity:
         return via_string(args)

@@ -52,6 +52,9 @@ import time
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sdk" / "python"))
+from string_auth import default_token  # noqa: E402
 
 API = "https://ws.audioscrobbler.com/2.0/"
 
@@ -203,7 +206,7 @@ def main() -> None:
     p.add_argument("--user", default=os.environ.get("LASTFM_USER"))
     p.add_argument("--key", default=os.environ.get("LASTFM_API_KEY"))
     p.add_argument("--string", "--spine", dest="spine", default=os.environ.get("STRING_URL") or os.environ.get("SPINE_URL", "http://localhost:8100"))
-    p.add_argument("--token", default=os.environ.get("STRING_TOKEN") or os.environ.get("SPINE_TOKEN"))
+    p.add_argument("--token", default=default_token())
     p.add_argument("--gap", type=int, default=30, help="session gap, minutes")
     p.add_argument("--lookback", type=int, default=48, help="hours of history to fetch")
     p.add_argument("--daemon", action="store_true")

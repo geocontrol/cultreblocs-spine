@@ -28,9 +28,12 @@ import struct
 import sys
 import urllib.error
 import urllib.request
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sdk" / "python"))
+from string_auth import default_token  # noqa: E402
 
 STRING = os.environ.get("STRING_URL") or os.environ.get("SPINE_URL", "http://localhost:8100")
-TOKEN = os.environ.get("STRING_TOKEN") or os.environ.get("SPINE_TOKEN")
+TOKEN = default_token()
 
 
 def _req(path: str, *, method: str = "GET", body: dict | None = None) -> object:

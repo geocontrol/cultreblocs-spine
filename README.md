@@ -108,6 +108,7 @@ server-side; the timeline gets publish / republish / unpublish buttons
 per strand, with a confirm showing which identity will speak:
 
     curl -X PUT http://localhost:8100/identities/personal \
+      -H "Authorization: Bearer $(cat data/string.token)" \
       -H 'content-type: application/json' \
       -d '{"handle":"you.bsky.social","appPassword":"xxxx-xxxx-xxxx-xxxx"}'
 
@@ -136,6 +137,7 @@ original — it is born public. Bring it home to edit it, from Loom
 (**settings → pull from the network**), or:
 
     curl -X POST localhost:8100/import/pds -d '{"identity":"mark","dryRun":true}' \
+         -H "Authorization: Bearer $(cat data/string.token)" \
          -H 'Content-Type: application/json'
     python scripts/import_repo.py --identity mark            # the same, from a shell
 
@@ -179,10 +181,66 @@ only path that publishes photos, until media blobs land in the promoter.
 | `PUT/GET/DELETE /identities…` | held publishing identities (passwords never returned) |
 | `POST /publish/{strand}` · `POST /unpublish/{strand}` | server-side Stage F |
 
-Auth: set `STRING_TOKEN` to require a bearer token on every call.
+Auth: every call except `GET /health` and `GET /media/{name}` needs
+`Authorization: Bearer <token>`. There is no open mode. See
+[Access: token, binding, origins](#access-token-binding-origins).
 Writes may carry `X-Device-Id: <name>`, which is recorded in the change
 feed — not a security control, but a second device replaying the log has
 to be able to tell its own writes apart from everyone else's.
+
+## Access: token, binding, origins
+
+The String holds private records and identity app passwords and can
+publish, so it is locked down by default:
+
+- **Token, always.** `STRING_TOKEN` if you set it (in `.env` or the
+  environment); otherwise the String generates one on first start and
+  keeps it in **`data/string.token`** (mode 0600, owned by whoever owns
+  `data/`). The log says where it is, never what it is:
+  `docker compose logs string | grep token`. Read it with
+  `cat data/string.token`. To rotate: stop the String, delete the file,
+  start it, and hand out the new one. `STRING_TOKEN_FILE` moves the file.
+- **Scripts and workers** find it themselves: `STRING_TOKEN`, then
+  `STRING_TOKEN_FILE`, then `data/string.token` in this repo
+  (`sdk/python/string_auth.py`). `--token` still overrides.
+- **Browser apps** need it pasted once: the timeline (token box), Rounds
+  (Fair screen → Your String) and Loom (settings → token).
+- **Bound to this machine.** Compose publishes port 8100 on `127.0.0.1`
+  only. Set `STRING_BIND=0.0.0.0` (or a tailnet address) in `.env` to
+  reach it from other devices.
+- **Allowed origins.** CORS answers only `STRING_ALLOWED_ORIGINS`
+  (comma-separated). Default: `http://localhost` and `http://127.0.0.1`
+  on :8101 timeline, :8103 pocket, :8105 easel, :8107 rounds and
+  :8108 Loom. Pocket from the website would need
+  `https://www.cultureblocs.com`.
+- **Allowed hosts.** A request whose `Host` is not `localhost`,
+  `127.0.0.1`, `::1` or one of `STRING_ALLOWED_HOSTS` is refused with
+  421 — this stops DNS-rebinding pages, which the token alone cannot.
+
+Example `.env` for the brick on a tailnet:
+
+    STRING_BIND=0.0.0.0
+    STRING_ALLOWED_HOSTS=brick
+    STRING_ALLOWED_ORIGINS=http://brick:8101,http://brick:8107,http://localhost:8108
+
+`GET /media/{name}` stays open so `<img>` tags work; names are SHA-256
+hashes of the content, so they cannot be guessed, only read from a record.
+
+## Deletes
+
+`DELETE /records/{id}` removes the record, and the change feed keeps only
+a tombstone — `{"deleted": true, "dedupeKey", "type", "bodyHash"}` plus
+the row's time — not the content. Media files the record used are removed
+unless another record still refers to them. SQLite runs with
+`secure_delete` so deleted rows are zeroed in the file.
+
+Strings run before this change wrote the full body into delete rows, and
+earlier create/update rows of deleted records still carry it.
+`scripts/erase_deleted.py` cleans that up **only when you ask**: a dry run
+by default, `--history` to blank older rows of records that are gone,
+`--sweep-media` to remove unreferenced media, `--apply` to do it. Stop
+the String first. Backups of `data/` taken earlier still hold that
+content.
 
 ## Records have a state
 
@@ -212,7 +270,8 @@ suspicious of.
 ## Configuration
 
 `STRING_DB`, `STRING_LEXICONS`, `STRING_MEDIA`, `STRING_TOKEN` (the old
-`SPINE_*` names still work). `STRING_DEVICE_ID` names this machine in
+`SPINE_*` names still work), `STRING_TOKEN_FILE`, `STRING_ALLOWED_ORIGINS`,
+`STRING_ALLOWED_HOSTS`, and in compose `STRING_BIND`. `STRING_DEVICE_ID` names this machine in
 HLC stamps and change rows — set it on a host that matters (the brick),
 where it should stay the same across restarts; it defaults to the
 hostname. Scripts honour `STRING_URL`/`STRING_TOKEN`
@@ -221,7 +280,9 @@ and accept `--string`/`--spine` interchangeably.
 ## Data, backups, privacy
 
 Everything lives in `data/` (gitignored): the SQLite database — which
-now also holds identity **app passwords** — plus the media store. Back
+now also holds identity **app passwords**, in plain text (a known
+limitation; keep `data/` private) — plus the media store and the API
+token (`data/string.token`). Back
 up with `sqlite3 data/string.db ".backup backup.db"` and a copy of
 `data/media/`. Treat `data/` as credential-bearing.
 
